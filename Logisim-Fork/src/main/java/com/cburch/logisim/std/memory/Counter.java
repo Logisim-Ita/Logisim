@@ -6,6 +6,7 @@ package com.cburch.logisim.std.memory;
 import java.awt.Color;
 import java.awt.Graphics;
 
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeOption;
 import com.cburch.logisim.data.AttributeSet;
@@ -109,7 +110,8 @@ public class Counter extends InstanceFactory {
 		}
 
 		// draw boundary, label
-		painter.drawRoundBounds(Color.WHITE);
+		painter.drawRoundBounds(BadVisionTheme.isActive() ? BadVisionTheme.MEMORY_FILL : Color.WHITE);
+		if (BadVisionTheme.isActive()) g.setColor(BadVisionTheme.MEMORY_TEXT);
 		painter.drawLabel();
 
 		// draw input and output ports
@@ -128,7 +130,7 @@ public class Counter extends InstanceFactory {
 		painter.drawPort(CT, Strings.get("counterEnableLabel"), Direction.EAST);
 		if (painter.getAttributeValue(BEHAVIOR) == NEW_BEHAVIOR)
 			painter.drawPort(EN);
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.MEMORY_TEXT : Color.BLACK);
 		painter.drawClock(CK, Direction.NORTH);
 
 		// draw contents

@@ -21,6 +21,7 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 
 import com.cburch.logisim.gui.main.Frame;
+import com.cburch.logisim.prefs.BadVisionTheme;
 
 public class CanvasPane extends JScrollPane {
 	private class Listener implements ComponentListener, PropertyChangeListener {
@@ -90,6 +91,12 @@ public class CanvasPane extends JScrollPane {
 		this.contents = contents;
 		this.listener = new Listener();
 		this.zoomModel = null;
+		if (BadVisionTheme.isActive()) {
+			setBackground(BadVisionTheme.BACKGROUND);
+			getViewport().setBackground(BadVisionTheme.BACKGROUND);
+			getViewport().setOpaque(true);
+			setBorder(javax.swing.BorderFactory.createLineBorder(BadVisionTheme.BORDER));
+		}
 		// avoid mooving with arrows / pg up down
 		InputMap im = this.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
 		im.put(KeyStroke.getKeyStroke("UP"), "none");

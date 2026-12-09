@@ -6,6 +6,7 @@ package com.cburch.logisim.std.memory;
 import java.awt.Color;
 import java.awt.Graphics;
 
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
@@ -112,7 +113,8 @@ public class Register extends InstanceFactory {
 		}
 
 		// draw boundary, label
-		painter.drawRoundBounds(Color.WHITE);
+		painter.drawRoundBounds(BadVisionTheme.isActive() ? BadVisionTheme.MEMORY_FILL : Color.WHITE);
+		if (BadVisionTheme.isActive()) g.setColor(BadVisionTheme.MEMORY_TEXT);
 		// draw input and output ports
 		if (b == null) {
 			painter.drawPort(IN, "D", Direction.EAST);
@@ -126,7 +128,7 @@ public class Register extends InstanceFactory {
 		painter.drawPort(PRE);
 		painter.drawPort(EN, Strings.get("memEnableLabel"), Direction.EAST);
 		painter.drawPort(CS);
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.MEMORY_TEXT : Color.BLACK);
 		painter.drawClock(CK, Direction.NORTH);
 
 		// draw contents

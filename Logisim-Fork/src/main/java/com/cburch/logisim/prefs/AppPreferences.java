@@ -221,8 +221,15 @@ public class AppPreferences {
 	public static final String SYSTEM = UIManager.getSystemLookAndFeelClassName();
 	public static final String NIMBUS = NimbusLookAndFeel.class.getName();
 	public static final String METAL = MetalLookAndFeel.class.getName();
+	// Os textos "badeline..." abaixo são identificadores GRAVADOS nas preferências dos usuários; mantidos de propósito para não perder configurações.
+	public static final String BADVISION = "badeline-flatlaf";
 	public static final PrefMonitor<String> LOOK_AND_FEEL = create(
-			new PrefMonitorStringOpts("lookAndFeel", new String[] { SYSTEM, NIMBUS, METAL }, SYSTEM));
+			new PrefMonitorStringOpts("lookAndFeel", new String[] { BADVISION, SYSTEM, NIMBUS, METAL }, BADVISION));
+	// BadVision theme: a preset name, or "Personalizado" meaning the colors saved in BADVISION_THEME_CUSTOM
+	public static final PrefMonitor<String> BADVISION_THEME = create(
+			new PrefMonitorString("badelineTheme", ThemeData.DEFAULT_NAME));
+	public static final PrefMonitor<String> BADVISION_THEME_CUSTOM = create(
+			new PrefMonitorString("badelineThemeCustom", ""));
     //Logisim Folder Preferences
     public static final String LOGISIM_FOLDER = "not_set";
 	// hidden window preferences - not part of the preferences dialog, changes
@@ -444,9 +451,14 @@ public class AppPreferences {
 	public static void setLayout() {
 		String layout = LOOK_AND_FEEL.get();
 		try {
-			UIManager.setLookAndFeel(layout);
+			if (BADVISION.equals(layout)) {
+				BadVisionTheme.setup();
+			} else {
+				UIManager.setLookAndFeel(layout);
+			}
 		} catch (Exception ex) {
 			System.err.println("Layout error " + layout);
+			ex.printStackTrace();
 		}
 	}
 

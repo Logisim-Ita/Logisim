@@ -6,6 +6,7 @@ package com.cburch.logisim.std.memory;
 import java.awt.Color;
 import java.awt.Graphics;
 
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.Attributes;
 import com.cburch.logisim.data.BitWidth;
@@ -130,7 +131,8 @@ public class Random extends InstanceFactory {
 		int width = widthVal == null ? 8 : widthVal.getWidth();
 
 		// draw boundary, label
-		painter.drawRoundBounds(Color.WHITE);
+		painter.drawRoundBounds(BadVisionTheme.isActive() ? BadVisionTheme.MEMORY_FILL : Color.WHITE);
+		if (BadVisionTheme.isActive()) g.setColor(BadVisionTheme.MEMORY_TEXT);
 		painter.drawLabel();
 
 		// draw input and output ports

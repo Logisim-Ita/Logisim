@@ -5,6 +5,7 @@ package com.cburch.logisim.circuit;
 
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -16,6 +17,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import com.cburch.logisim.prefs.BadVisionTheme;
+import com.cburch.logisim.util.SpriteCache;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
 import com.cburch.logisim.comp.EndData;
@@ -433,11 +436,35 @@ class CircuitWires {
 		}
 	}
 
+	private static final int WIRE_CLIP_MARGIN = 3;
+	private static final int SPLIT_CLIP_MARGIN = 5;
+
+	private static boolean isWireVisible(Wire wire, Rectangle clip) {
+		if (clip == null)
+			return true;
+		Location a = wire.e0;
+		Location b = wire.e1;
+		int x = Math.min(a.getX(), b.getX()) - WIRE_CLIP_MARGIN;
+		int y = Math.min(a.getY(), b.getY()) - WIRE_CLIP_MARGIN;
+		int width = Math.abs(a.getX() - b.getX()) + WIRE_CLIP_MARGIN * 2 + 1;
+		int height = Math.abs(a.getY() - b.getY()) + WIRE_CLIP_MARGIN * 2 + 1;
+		return clip.intersects(x, y, Math.max(1, width), Math.max(1, height));
+	}
+
+	private static boolean isPointVisible(Location point, Rectangle clip) {
+		return clip == null || clip.contains(point.getX(), point.getY())
+				|| clip.intersects(point.getX() - SPLIT_CLIP_MARGIN, point.getY() - SPLIT_CLIP_MARGIN,
+				SPLIT_CLIP_MARGIN * 2 + 1, SPLIT_CLIP_MARGIN * 2 + 1);
+	}
+
 	void draw(ComponentDrawContext context, Collection<Component> hidden) {
 		boolean showState = context.getShowState();
 		CircuitState state = context.getCircuitState();
 		Graphics g = context.getGraphics();
-		g.setColor(Color.BLACK);
+		// The visibility helpers apply their own margins to wires and junctions.
+		// Keep the original clip so those margins are not counted twice.
+		Rectangle clip = g.getClipBounds();
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.WIRE_IDLE : Color.BLACK);
 		GraphicsUtil.switchToWidth(g, Wire.WIDTH);
 		WireSet highlighted = context.getHighlightedWires();
 
@@ -445,6 +472,8 @@ class CircuitWires {
 		boolean isValid = bmap.isValid();
 		if (hidden == null || hidden.size() == 0) {
 			for (Wire w : wires) {
+				if (!isWireVisible(w, clip))
+					continue;
 				Location s = w.e0;
 				Location t = w.e1;
 				WireBundle wb = bmap.getBundleAt(s);
@@ -457,20 +486,20 @@ class CircuitWires {
 						else
 							g.setColor(state.getValue(s).getColor());
 					} else {
-						g.setColor(Color.BLACK);
+						g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.WIRE_IDLE : Color.BLACK);
 					}
 					if (highlighted.containsWire(w)) {
 						GraphicsUtil.switchToWidth(g, Wire.WIDTH + 2);
-						g.drawLine(s.getX(), s.getY(), t.getX(), t.getY());
+						SpriteCache.drawLine(g, s.getX(), s.getY(), t.getX(), t.getY());
 						GraphicsUtil.switchToWidth(g, Wire.WIDTH);
 					} else {
-						g.drawLine(s.getX(), s.getY(), t.getX(), t.getY());
+						SpriteCache.drawLine(g, s.getX(), s.getY(), t.getX(), t.getY());
 					}
 				}
 			}
 
 			for (Location loc : points.getSplitLocations()) {
-				if (points.getComponentCount(loc) > 2) {
+				if (isPointVisible(loc, clip) && points.getComponentCount(loc) > 2) {
 					WireBundle wb = bmap.getBundleAt(loc);
 					if (wb != null) {
 						if (!wb.isValid()) {
@@ -481,19 +510,19 @@ class CircuitWires {
 							else
 								g.setColor(state.getValue(loc).getColor());
 						} else {
-							g.setColor(Color.BLACK);
+							g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.WIRE_IDLE : Color.BLACK);
 						}
 						if (highlighted.containsLocation(loc)) {
-							g.fillOval(loc.getX() - 5, loc.getY() - 5, 10, 10);
+							SpriteCache.fillOval(g, loc.getX() - 5, loc.getY() - 5, 10, 10);
 						} else {
-							g.fillOval(loc.getX() - 4, loc.getY() - 4, 8, 8);
+							SpriteCache.fillOval(g, loc.getX() - 4, loc.getY() - 4, 8, 8);
 						}
 					}
 				}
 			}
 		} else {
 			for (Wire w : wires) {
-				if (!hidden.contains(w)) {
+				if (isWireVisible(w, clip) && !hidden.contains(w)) {
 					Location s = w.e0;
 					Location t = w.e1;
 					WireBundle wb = bmap.getBundleAt(s);
@@ -506,14 +535,14 @@ class CircuitWires {
 							else
 								g.setColor(state.getValue(s).getColor());
 						} else {
-							g.setColor(Color.BLACK);
+							g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.WIRE_IDLE : Color.BLACK);
 						}
 						if (highlighted.containsWire(w)) {
 							GraphicsUtil.switchToWidth(g, Wire.WIDTH + 2);
-							g.drawLine(s.getX(), s.getY(), t.getX(), t.getY());
+							SpriteCache.drawLine(g, s.getX(), s.getY(), t.getX(), t.getY());
 							GraphicsUtil.switchToWidth(g, Wire.WIDTH);
 						} else {
-							g.drawLine(s.getX(), s.getY(), t.getX(), t.getY());
+							SpriteCache.drawLine(g, s.getX(), s.getY(), t.getX(), t.getY());
 						}
 					}
 				}
@@ -523,7 +552,7 @@ class CircuitWires {
 			// the problem is minor, and hidden only exists for a short
 			// while at a time anway.
 			for (Location loc : points.getSplitLocations()) {
-				if (points.getComponentCount(loc) > 2) {
+				if (isPointVisible(loc, clip) && points.getComponentCount(loc) > 2) {
 					int icount = 0;
 					for (Component comp : points.getComponents(loc)) {
 						if (!hidden.contains(comp))
@@ -540,12 +569,12 @@ class CircuitWires {
 								else
 									g.setColor(state.getValue(loc).getColor());
 							} else {
-								g.setColor(Color.BLACK);
+								g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.WIRE_IDLE : Color.BLACK);
 							}
 							if (highlighted.containsLocation(loc)) {
-								g.fillOval(loc.getX() - 5, loc.getY() - 5, 10, 10);
+								SpriteCache.fillOval(g, loc.getX() - 5, loc.getY() - 5, 10, 10);
 							} else {
-								g.fillOval(loc.getX() - 4, loc.getY() - 4, 8, 8);
+								SpriteCache.fillOval(g, loc.getX() - 4, loc.getY() - 4, 8, 8);
 							}
 						}
 					}

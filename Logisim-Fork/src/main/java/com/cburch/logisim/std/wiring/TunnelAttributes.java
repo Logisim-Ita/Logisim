@@ -3,6 +3,7 @@
 
 package com.cburch.logisim.std.wiring;
 
+import java.awt.Color;
 import java.awt.Font;
 import java.util.Arrays;
 import java.util.List;
@@ -23,8 +24,23 @@ class TunnelAttributes extends AbstractAttributeSet {
 	public static final Attribute<AttributeOption> ATTR_MODE = Attributes.forOption("selectedMode",
 			Strings.getter("tunnelmode"),
 			new AttributeOption[] { ATTR_NORMAL, ATTR_MICRO });
-	private static final List<Attribute<?>> ATTRIBUTES = Arrays
-			.asList(new Attribute<?>[] { StdAttr.FACING, StdAttr.WIDTH, StdAttr.LABEL, StdAttr.LABEL_FONT, ATTR_MODE });
+	// Cores do túnel: no modo "Tema" segue as cores do tema BadVision; no modo "Personalizado"
+	// usa as três cores abaixo (ficam salvas no .circ só quando diferem do padrão).
+	public static final AttributeOption ATTR_COLORS_THEME = new AttributeOption("theme",
+			Strings.getter("tunnelcolorstheme"));
+	public static final AttributeOption ATTR_COLORS_CUSTOM = new AttributeOption("custom",
+			Strings.getter("tunnelcolorscustom"));
+	public static final Attribute<AttributeOption> ATTR_COLOR_MODE = Attributes.forOption("tunnelColorMode",
+			Strings.getter("tunnelcolormode"), new AttributeOption[] { ATTR_COLORS_THEME, ATTR_COLORS_CUSTOM });
+	public static final Attribute<Color> ATTR_FILL = Attributes.forColor("tunnelFill",
+			Strings.getter("tunnelfillcolor"));
+	public static final Attribute<Color> ATTR_LINE = Attributes.forColor("tunnelLine",
+			Strings.getter("tunnellinecolor"));
+	public static final Attribute<Color> ATTR_TEXT = Attributes.forColor("tunnelText",
+			Strings.getter("tunneltextcolor"));
+	private static final List<Attribute<?>> ATTRIBUTES = Arrays.asList(new Attribute<?>[] { StdAttr.FACING,
+			StdAttr.WIDTH, StdAttr.LABEL, StdAttr.LABEL_FONT, ATTR_MODE, ATTR_COLOR_MODE, ATTR_FILL, ATTR_LINE,
+			ATTR_TEXT });
 
 	private Direction facing;
 	private BitWidth width;
@@ -36,6 +52,10 @@ class TunnelAttributes extends AbstractAttributeSet {
 	private int labelHAlign;
 	private int labelVAlign;
 	private boolean mode;
+	private boolean customColors;
+	private Color fillColor = Color.WHITE;
+	private Color lineColor = Color.BLACK;
+	private Color textColor = Color.BLACK;
 
 	public TunnelAttributes() {
 		facing = Direction.EAST;
@@ -91,6 +111,22 @@ class TunnelAttributes extends AbstractAttributeSet {
 		return ATTRIBUTES;
 	}
 
+	boolean isCustomColors() {
+		return customColors;
+	}
+
+	Color getFillColor() {
+		return fillColor;
+	}
+
+	Color getLineColor() {
+		return lineColor;
+	}
+
+	Color getTextColor() {
+		return textColor;
+	}
+
 	boolean getMode() {
 		return mode;
 	}
@@ -140,6 +176,14 @@ class TunnelAttributes extends AbstractAttributeSet {
 		if (attr == ATTR_MODE) {
 			return (V) (mode ? ATTR_NORMAL : ATTR_MICRO);
 		}
+		if (attr == ATTR_COLOR_MODE)
+			return (V) (customColors ? ATTR_COLORS_CUSTOM : ATTR_COLORS_THEME);
+		if (attr == ATTR_FILL)
+			return (V) fillColor;
+		if (attr == ATTR_LINE)
+			return (V) lineColor;
+		if (attr == ATTR_TEXT)
+			return (V) textColor;
 		return null;
 	}
 
@@ -154,6 +198,24 @@ class TunnelAttributes extends AbstractAttributeSet {
 
 	@Override
 	public <V> void setValue(Attribute<V> attr, V value) {
+		// As cores não mudam o tamanho do túnel: não invalida os limites.
+		if (attr == ATTR_COLOR_MODE || attr == ATTR_FILL || attr == ATTR_LINE || attr == ATTR_TEXT) {
+			if (attr == ATTR_COLOR_MODE) {
+				customColors = (value == ATTR_COLORS_CUSTOM);
+			} else if (value instanceof Color) {
+				Color c = (Color) value;
+				if (attr == ATTR_FILL)
+					fillColor = c;
+				else if (attr == ATTR_LINE)
+					lineColor = c;
+				else
+					textColor = c;
+			} else {
+				throw new IllegalArgumentException("invalid color value");
+			}
+			fireAttributeValueChanged(attr, value);
+			return;
+		}
 
 		if (attr == StdAttr.FACING) {
 			facing = (Direction) value;

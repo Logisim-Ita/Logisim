@@ -17,6 +17,7 @@ import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceFactory;
 import com.cburch.logisim.instance.InstancePainter;
 import com.cburch.logisim.instance.InstanceState;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.instance.Port;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.tools.key.BitWidthConfigurator;
@@ -78,6 +79,10 @@ public class Tunnel extends InstanceFactory {
 		return Bounds.create(bx, by, bw, bh).expand(MARGIN).add(0, 0);
 	}
 
+	private java.awt.Font resolvedLabelFont(TunnelAttributes attrs) {
+		return BadVisionTheme.resolveDefaultCircuitLabelFont(attrs.getFont(), StdAttr.DEFAULT_LABEL_FONT);
+	}
+
 	//
 	// private methods
 	//
@@ -111,7 +116,7 @@ public class Tunnel extends InstanceFactory {
 		if (bds != null) {
 			return bds;
 		} else {
-			int ht = attrs.getFont().getSize();
+			int ht = resolvedLabelFont(attrs).getSize();
 			int wd = ht * attrs.getLabel().length() / 2;
 			bds = computeBounds(attrs, wd, ht, null, "");
 			attrs.setOffsetBounds(bds);
@@ -139,7 +144,7 @@ public class Tunnel extends InstanceFactory {
 		String label = attrs.getLabel();
 
 		Graphics g = painter.getGraphics();
-		g.setFont(attrs.getFont());
+		g.setFont(resolvedLabelFont(attrs));
 		FontMetrics fm = g.getFontMetrics();
 		Bounds bds = computeBounds(attrs, fm.stringWidth(label), fm.getAscent() + fm.getDescent(), g, label);
 		if (attrs.setOffsetBounds(bds)) {
@@ -213,10 +218,29 @@ public class Tunnel extends InstanceFactory {
 			}
 		}
 		GraphicsUtil.switchToWidth(g, 2);
-		g.setColor(Color.WHITE);
+		g.setColor(fillColor(attrs));
 		g.fillPolygon(xp, yp, xp.length);
-		g.setColor(Color.BLACK);
+		g.setColor(lineColor(attrs));
 		g.drawPolygon(xp, yp, xp.length);
+	}
+
+	// Cor efetiva: personalizada (atributos do túnel) > tema BadVision (se ativo) > visual clássico.
+	private static Color fillColor(TunnelAttributes attrs) {
+		if (attrs.isCustomColors())
+			return attrs.getFillColor();
+		return BadVisionTheme.isActive() ? BadVisionTheme.TUNNEL_FILL : Color.WHITE;
+	}
+
+	private static Color lineColor(TunnelAttributes attrs) {
+		if (attrs.isCustomColors())
+			return attrs.getLineColor();
+		return BadVisionTheme.isActive() ? BadVisionTheme.TUNNEL_OUTLINE : Color.BLACK;
+	}
+
+	private static Color textColor(TunnelAttributes attrs) {
+		if (attrs.isCustomColors())
+			return attrs.getTextColor();
+		return BadVisionTheme.isActive() ? BadVisionTheme.TUNNEL_TEXT : Color.BLACK;
 	}
 
 	@Override
@@ -231,8 +255,10 @@ public class Tunnel extends InstanceFactory {
 		paintGhost(painter);
 		g.translate(-x, -y);
 		painter.drawPorts();
-		if (attrs.getMode())
+		if (attrs.getMode()) {
+			g.setColor(textColor(attrs));
 			painter.drawLabel();
+		}
 	}
 
 	@Override

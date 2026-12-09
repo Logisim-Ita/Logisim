@@ -13,6 +13,7 @@ import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.circuit.CircuitState;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.Attributes;
@@ -284,7 +285,8 @@ public class PlaRom extends InstanceFactory {
 	public void paintInstance(InstancePainter painter) {
 		PlaRomData data = getPlaRomData(painter);
 		Graphics g = painter.getGraphics();
-		painter.drawRoundBounds(Color.WHITE);
+		painter.drawRoundBounds(BadVisionTheme.isActive() ? BadVisionTheme.MEMORY_FILL : Color.WHITE);
+		if (BadVisionTheme.isActive()) g.setColor(BadVisionTheme.MEMORY_TEXT);
 		Bounds bds = painter.getBounds();
 		g.setFont(new Font("sans serif", Font.BOLD, 11));
 		Object label = painter.getAttributeValue(StdAttr.LABEL);

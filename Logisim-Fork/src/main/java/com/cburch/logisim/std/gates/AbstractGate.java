@@ -10,6 +10,7 @@ import java.util.Map;
 
 import javax.swing.Icon;
 
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.LogisimVersion;
 import com.cburch.logisim.analyze.model.Expression;
 import com.cburch.logisim.analyze.model.Expressions;
@@ -421,6 +422,9 @@ abstract class AbstractGate extends InstanceFactory {
 			paintDinShape(painter, width, height, inputs);
 		} else { // SHAPE_SHAPED
 			if (negateOutput) {
+				// Keep the official Logisim-ITA geometry for the body and
+				// inversion bubble in every theme. Theme painting must not
+				// change component dimensions or port alignment.
 				g.translate(-10, 0);
 				paintShape(painter, width - 10, height);
 				painter.drawDongle(5, 0);

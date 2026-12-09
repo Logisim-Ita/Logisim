@@ -32,6 +32,7 @@ import com.cburch.logisim.instance.InstanceState;
 import com.cburch.logisim.instance.Port;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.proj.Project;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.std.wiring.Pin;
 import com.cburch.logisim.tools.MenuExtender;
 import com.cburch.logisim.util.GraphicsUtil;
@@ -183,7 +184,7 @@ public class SubcircuitFactory extends InstanceFactory {
 				Graphics2D g2 = (Graphics2D) g;
 				g2.rotate(angle, x, y);
 			}
-			g.setFont(font);
+			g.setFont(BadVisionTheme.resolveDefaultCircuitLabelFont(font, StdAttr.DEFAULT_LABEL_FONT));
 			if (lines == 1 && !backs) {
 				GraphicsUtil.drawCenteredText(g, label, x, y);
 			} else {

@@ -3,6 +3,8 @@
 
 package com.cburch.logisim.circuit;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.ConcurrentModificationException;
 import java.util.HashMap;
@@ -11,7 +13,6 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.cburch.logisim.circuit.Propagator.SetData;
 import com.cburch.logisim.comp.Component;
@@ -35,6 +36,10 @@ public class CircuitState implements InstanceData {
 		@Override
 		public void circuitChanged(CircuitEvent event) {
 			int action = event.getAction();
+			// Any edit may void the wire map or change what has to be re-evaluated
+			// for this state, so be conservative: make sure the next pass visits it.
+			flagPointsPending();
+			flagComponentsPending();
 			if (action == CircuitEvent.ACTION_ADD) {
 				Component comp = (Component) event.getData();
 				if (comp instanceof Wire) {
@@ -63,15 +68,16 @@ public class CircuitState implements InstanceData {
 				} else {
 					if (base != null)
 						base.checkComponentEnds(CircuitState.this, comp);
-					dirtyComponents.remove(comp);
+					synchronized (dirtyComponents) {
+						dirtyComponents.remove(comp);
+					}
 				}
 			} else if (action == CircuitEvent.ACTION_CLEAR) {
 				substates.clear();
 				wireData = null;
 				componentData.clear();
 				values.clear();
-				dirtyComponents.clear();
-				dirtyPoints.clear();
+				clearDirtyLists();
 				causes.clear();
 			} else if (action == CircuitEvent.ACTION_CHANGE) {
 				Object data = event.getData();
@@ -135,8 +141,17 @@ public class CircuitState implements InstanceData {
 	private CircuitWires.State wireData = null;
 	private Map<Component, Object> componentData = new ConcurrentHashMap<Component, Object>();
 	private Map<Location, Value> values = new ConcurrentHashMap<Location, Value>();
-	private CopyOnWriteArrayList<Component> dirtyComponents = new CopyOnWriteArrayList<Component>();
-	private CopyOnWriteArrayList<Location> dirtyPoints = new CopyOnWriteArrayList<Location>();
+	// Dirty lists are tiny and short-lived. They are guarded by their own monitor
+	// (writers may be on the GUI thread while the simulator thread drains them).
+	// This replaces CopyOnWriteArrayList, whose add() copied the whole array.
+	private final ArrayList<Component> dirtyComponents = new ArrayList<Component>(4);
+	private final ArrayList<Location> dirtyPoints = new ArrayList<Location>(4);
+	// "Something in this state or in a sub-state may be dirty". Lets a pass skip
+	// whole clean sub-trees instead of visiting every sub-state on every step.
+	// Flags are always set AFTER the list add and cleared BEFORE the list is
+	// drained, so a concurrent mark can only cause an extra (harmless) visit.
+	private volatile boolean pointsPending = true;
+	private volatile boolean componentsPending = true;
 
 	Map<Location, SetData> causes = new ConcurrentHashMap<Location, SetData>();
 	private int id = lastId++;
@@ -157,6 +172,7 @@ public class CircuitState implements InstanceData {
 		ret.copyFrom(this, new Propagator(ret));
 		ret.parentComp = null;
 		ret.parentState = null;
+		ret.flagSubtreePending();
 		return ret;
 	}
 
@@ -200,8 +216,14 @@ public class CircuitState implements InstanceData {
 			this.wireData = (CircuitWires.State) src.wireData.clone();
 		}
 		this.values.putAll(src.values);
-		this.dirtyComponents.addAll(src.dirtyComponents);
-		this.dirtyPoints.addAll(src.dirtyPoints);
+		synchronized (src.dirtyComponents) {
+			this.dirtyComponents.addAll(src.dirtyComponents);
+		}
+		synchronized (src.dirtyPoints) {
+			this.dirtyPoints.addAll(src.dirtyPoints);
+		}
+		this.pointsPending = true;
+		this.componentsPending = true;
 	}
 
 	public void drawOscillatingPoints(ComponentDrawContext context) {
@@ -295,49 +317,79 @@ public class CircuitState implements InstanceData {
 	//
 	// private methods
 	//
-	private void markAllComponentsDirty() {
-		dirtyComponents.addAll(circuit.getNonWires());
-	}
-
-	public void markComponentAsDirty(Component comp) {
-		try {
-			dirtyComponents.add(comp);
-		} catch (RuntimeException e) {
-			CopyOnWriteArrayList<Component> set = new CopyOnWriteArrayList<Component>();
-			set.add(comp);
-			dirtyComponents = set;
+	private void flagPointsPending() {
+		for (CircuitState s = this; s != null; s = s.parentState) {
+			if (!s.pointsPending)
+				s.pointsPending = true;
 		}
 	}
 
+	private void flagComponentsPending() {
+		for (CircuitState s = this; s != null; s = s.parentState) {
+			if (!s.componentsPending)
+				s.componentsPending = true;
+		}
+	}
+
+	private void flagSubtreePending() {
+		pointsPending = true;
+		componentsPending = true;
+		for (CircuitState sub : substates)
+			sub.flagSubtreePending();
+	}
+
+	private void clearDirtyLists() {
+		synchronized (dirtyComponents) {
+			dirtyComponents.clear();
+		}
+		synchronized (dirtyPoints) {
+			dirtyPoints.clear();
+		}
+	}
+
+	private void markAllComponentsDirty() {
+		synchronized (dirtyComponents) {
+			dirtyComponents.addAll(circuit.getNonWires());
+		}
+		flagComponentsPending();
+	}
+
+	public void markComponentAsDirty(Component comp) {
+		synchronized (dirtyComponents) {
+			dirtyComponents.add(comp);
+		}
+		flagComponentsPending();
+	}
+
 	public void markComponentsDirty(Collection<Component> comps) {
-		dirtyComponents.addAll(comps);
+		synchronized (dirtyComponents) {
+			dirtyComponents.addAll(comps);
+		}
+		flagComponentsPending();
 	}
 
 	public void markPointAsDirty(Location pt) {
-		dirtyPoints.add(pt);
+		synchronized (dirtyPoints) {
+			dirtyPoints.add(pt);
+		}
+		flagPointsPending();
 	}
 
 	void processDirtyComponents() {
-		if (!dirtyComponents.isEmpty()) {
-			// This seeming wasted copy is to avoid ConcurrentModifications
-			// if we used an iterator instead.
-			Object[] toProcess;
-			RuntimeException firstException = null;
-			for (int tries = 4; true; tries--) {
-				try {
-					toProcess = dirtyComponents.toArray();
-					break;
-				} catch (RuntimeException e) {
-					if (firstException == null)
-						firstException = e;
-					if (tries == 0) {
-						toProcess = new Object[0];
-						dirtyComponents = new CopyOnWriteArrayList<Component>();
-						throw firstException;
-					}
-				}
+		if (!componentsPending)
+			return; // nothing dirty here or in any sub-state
+		componentsPending = false;
+
+		Object[] toProcess = null;
+		synchronized (dirtyComponents) {
+			// Snapshot + clear: components dirtied while processing are handled in
+			// the next pass, exactly as before.
+			if (!dirtyComponents.isEmpty()) {
+				toProcess = dirtyComponents.toArray();
+				dirtyComponents.clear();
 			}
-			dirtyComponents.clear();
+		}
+		if (toProcess != null) {
 			for (Object compObj : toProcess) {
 				if (compObj instanceof Component) {
 					Component comp = (Component) compObj;
@@ -350,16 +402,29 @@ public class CircuitState implements InstanceData {
 			}
 		}
 
-		CircuitState[] subs = new CircuitState[substates.size()];
-		for (CircuitState substate : substates.toArray(subs)) {
-			substate.processDirtyComponents();
+		if (!substates.isEmpty()) {
+			CircuitState[] subs = substates.toArray(new CircuitState[substates.size()]);
+			for (CircuitState substate : subs) {
+				substate.processDirtyComponents();
+			}
 		}
 	}
 
 	void processDirtyPoints() {
-		HashSet<Location> dirty = new HashSet<Location>(dirtyPoints);
-		dirtyPoints.clear();
+		if (!pointsPending)
+			return; // nothing dirty here or in any sub-state
+		pointsPending = false;
+
+		HashSet<Location> dirty = null;
+		synchronized (dirtyPoints) {
+			if (!dirtyPoints.isEmpty()) {
+				dirty = new HashSet<Location>(dirtyPoints);
+				dirtyPoints.clear();
+			}
+		}
 		if (circuit.wires.isMapVoided()) {
+			if (dirty == null)
+				dirty = new HashSet<Location>();
 			for (int i = 3; i >= 0; i--) {
 				try {
 					dirty.addAll(circuit.wires.points.getSplitLocations());
@@ -375,13 +440,15 @@ public class CircuitState implements InstanceData {
 				}
 			}
 		}
-		if (!dirty.isEmpty()) {
+		if (dirty != null && !dirty.isEmpty()) {
 			circuit.wires.propagate(this, dirty);
 		}
 
-		CircuitState[] subs = new CircuitState[substates.size()];
-		for (CircuitState substate : substates.toArray(subs)) {
-			substate.processDirtyPoints();
+		if (!substates.isEmpty()) {
+			CircuitState[] subs = substates.toArray(new CircuitState[substates.size()]);
+			for (CircuitState substate : subs) {
+				substate.processDirtyPoints();
+			}
 		}
 	}
 
@@ -393,10 +460,10 @@ public class CircuitState implements InstanceData {
 				it.remove();
 		}
 		values.clear();
-		dirtyComponents.clear();
-		dirtyPoints.clear();
+		clearDirtyLists();
 		causes.clear();
 		markAllComponentsDirty();
+		flagPointsPending();
 
 		for (CircuitState sub : substates) {
 			sub.reset();
@@ -473,9 +540,16 @@ public class CircuitState implements InstanceData {
 		for (Component programmablegenerator : circuit.getProgrammableGenerators()) {
 			ret |= ProgrammableGenerator.tick(this, ticks, programmablegenerator);
 		}
-		CircuitState[] subs = new CircuitState[substates.size()];
-		for (CircuitState substate : substates.toArray(subs)) {
-			ret |= substate.tick(ticks);
+		if (!substates.isEmpty()) {
+			CircuitState[] subs = substates.toArray(new CircuitState[substates.size()]);
+			for (CircuitState substate : subs) {
+				// A leaf state whose circuit has no clocks or generators cannot
+				// do anything on a tick, so do not even call into it.
+				if (substate.substates.isEmpty() && substate.circuit.getClocks().isEmpty()
+						&& substate.circuit.getProgrammableGenerators().isEmpty())
+					continue;
+				ret |= substate.tick(ticks);
+			}
 		}
 		return ret;
 	}

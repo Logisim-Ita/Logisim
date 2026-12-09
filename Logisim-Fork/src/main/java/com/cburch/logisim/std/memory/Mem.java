@@ -11,6 +11,7 @@ import java.util.WeakHashMap;
 
 import com.cburch.hex.HexModel;
 import com.cburch.hex.HexModelListener;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.circuit.CircuitState;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeOption;
@@ -150,7 +151,8 @@ abstract class Mem extends InstanceFactory {
 		Bounds bds = painter.getBounds();
 
 		// draw boundary
-		painter.drawRoundBounds(Color.WHITE);
+		painter.drawRoundBounds(BadVisionTheme.isActive() ? BadVisionTheme.MEMORY_FILL : Color.WHITE);
+		if (BadVisionTheme.isActive()) g.setColor(BadVisionTheme.MEMORY_TEXT);
 
 		// draw contents
 		if (painter.getShowState()) {

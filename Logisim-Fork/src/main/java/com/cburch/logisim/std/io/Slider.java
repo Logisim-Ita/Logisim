@@ -25,6 +25,7 @@ import com.cburch.logisim.instance.InstanceState;
 import com.cburch.logisim.instance.Port;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.util.GraphicsUtil;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.util.LocaleManager;
 
 public class Slider extends InstanceFactory {
@@ -257,12 +258,13 @@ public class Slider extends InstanceFactory {
 		int x = bds.getX(), y = bds.getY();
 		painter.drawRoundBounds(painter.getAttributeValue(Io.ATTR_COLOR));
 		GraphicsUtil.switchToWidth(g, 2);
-		// slider line
+		// slider line and handle use the BadVision accent palette when enabled.
+		if (BadVisionTheme.isActive()) g.setColor(BadVisionTheme.SLIDER_TRACK);
 		g.drawLine(x + 10, y + bds.getHeight() - 10, x + bds.getWidth() - 10, y + bds.getHeight() - 10);
-		g.setColor(Color.DARK_GRAY);
-		// slider
+		// slider handle
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.SLIDER_THUMB : Color.DARK_GRAY);
 		g.fillRoundRect(x + data.getCurrentX() + 5, y + bds.getHeight() - 15, 10, 10, 4, 4);
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.SLIDER_OUTLINE : Color.BLACK);
 		g.drawRoundRect(x + data.getCurrentX() + 5, y + bds.getHeight() - 15, 10, 10, 4, 4);
 		painter.drawPorts();
 		painter.drawLabel();
@@ -272,6 +274,7 @@ public class Slider extends InstanceFactory {
 		FontMetrics fm = g.getFontMetrics();
 		RadixOption radix = painter.getAttributeValue(RadixOption.ATTRIBUTE);
 		String vStr = radix.toString(v);
+		if (BadVisionTheme.isActive()) g.setColor(BadVisionTheme.LAVENDER);
 		// if the string is too long, reduce its dimension
 		if (fm.stringWidth(vStr) > bds.getWidth() - 10)
 			g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 5));

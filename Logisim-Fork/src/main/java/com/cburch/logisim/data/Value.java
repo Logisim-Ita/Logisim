@@ -7,6 +7,7 @@ import java.awt.Color;
 import java.util.Arrays;
 
 import com.cburch.logisim.util.Cache;
+import com.cburch.logisim.prefs.BadVisionTheme;
 
 public class Value {
 	public static final Value FALSE = new Value(1, 0, 0, 0);
@@ -219,20 +220,26 @@ public class Value {
 	}
 
 	public Color getColor() {
-		if (error != 0) {
-			return ERROR_COLOR;
-		} else if (width == 0) {
-			return NIL_COLOR;
-		} else if (width == 1) {
-			if (this == UNKNOWN)
-				return UNKNOWN_COLOR;
-			else if (this == TRUE)
-				return TRUE_COLOR;
-			else
-				return FALSE_COLOR;
-		} else {
-			return MULTI_COLOR;
+		// Keep the four signal meanings distinct while tuning their contrast for
+		// the dark BadVision canvas. Non-BadVision themes retain the original colors.
+		if (BadVisionTheme.isActive()) {
+			if (error != 0) return BadVisionTheme.ERROR;
+			if (width == 0) return BadVisionTheme.SIGNAL_NIL;
+			if (width == 1) {
+				if (this == UNKNOWN) return BadVisionTheme.AMBER;
+				if (this == TRUE) return BadVisionTheme.SIGNAL_TRUE;
+				return BadVisionTheme.BLUE;
+			}
+			return BadVisionTheme.SIGNAL_MULTI;
 		}
+		if (error != 0) return ERROR_COLOR;
+		if (width == 0) return NIL_COLOR;
+		if (width == 1) {
+			if (this == UNKNOWN) return UNKNOWN_COLOR;
+			if (this == TRUE) return TRUE_COLOR;
+			return FALSE_COLOR;
+		}
+		return MULTI_COLOR;
 	}
 
 	public int getWidth() {

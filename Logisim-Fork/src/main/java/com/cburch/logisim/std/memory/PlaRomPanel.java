@@ -25,6 +25,7 @@ public class PlaRomPanel extends JPanel implements MouseListener, MouseMotionLis
 	 */
 	private static final long serialVersionUID = 7182231893518001053L;
 	private static final byte IMAGE_BORDER = 20;
+	private static final Font LABEL_FONT = new Font("sans serif", Font.BOLD, 14);
 	private PlaRomData data;
 	private boolean hover = false;
 
@@ -60,17 +61,10 @@ public class PlaRomPanel extends JPanel implements MouseListener, MouseMotionLis
 	}
 
 	private void drawNot(Graphics g, int x, int y) {
-		int[] xp = new int[4];
-		int[] yp = new int[4];
-		xp[0] = x - 6;
-		yp[0] = y;
-		xp[1] = x;
-		yp[1] = y + 13;
-		xp[2] = x + 6;
-		yp[2] = y;
-		xp[3] = x - 6;
-		yp[3] = y;
-		g.drawPolyline(xp, yp, 4);
+		// Draw the same closed triangle without allocating temporary coordinate arrays.
+		g.drawLine(x - 6, y, x, y + 13);
+		g.drawLine(x, y + 13, x + 6, y);
+		g.drawLine(x + 6, y, x - 6, y);
 		g.drawOval(x - 3, y + 14, 6, 6);
 	}
 
@@ -174,7 +168,7 @@ public class PlaRomPanel extends JPanel implements MouseListener, MouseMotionLis
 		byte and = data.getAnd();
 		GraphicsUtil.switchToWidth(g, 2);
 		g.setColor(Color.DARK_GRAY);
-		g.setFont(new Font("sans serif", Font.BOLD, 14));
+		g.setFont(LABEL_FONT);
 		GraphicsUtil.drawCenteredText(g, "\u2190" + Strings.getter("demultiplexerInTip").toString(),
 				40 * (inputs + 1) - (20 - IMAGE_BORDER) + 5, IMAGE_BORDER);
 		GraphicsUtil.drawCenteredText(g, Strings.getter("multiplexerOutTip").toString() + "\u2192",

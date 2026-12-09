@@ -22,6 +22,7 @@ import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.proj.Action;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.tools.Caret;
 import com.cburch.logisim.tools.SetAttributeAction;
 import com.cburch.logisim.tools.TextEditable;
@@ -58,7 +59,7 @@ public class InstanceTextField implements AttributeListener, TextFieldListener, 
 			updateField(comp.getAttributeSet());
 		} else if (attr == fontAttr) {
 			if (field != null)
-				field.setFont((Font) e.getValue());
+				field.setFont(resolveLabelFont((Font) e.getValue()));
 		} else if (attr == colorAttr) {
 			if (field != null)
 				field.setColor((Color) e.getValue());
@@ -66,7 +67,7 @@ public class InstanceTextField implements AttributeListener, TextFieldListener, 
 	}
 
 	private void createField(AttributeSet attrs, String text) {
-		Font font = attrs.getValue(fontAttr);
+		Font font = resolveLabelFont(attrs.getValue(fontAttr));
 		Color color = attrs.getValue(colorAttr);
 		field = new TextField(fieldX, fieldY, halign, valign, font, color);
 		field.setText(text);
@@ -123,6 +124,11 @@ public class InstanceTextField implements AttributeListener, TextFieldListener, 
 			return null;
 	}
 
+	private Font resolveLabelFont(Font configuredFont) {
+		// Keep Logisim's original font and metrics; the BadVision theme changes colors only.
+		return configuredFont;
+	}
+
 	private boolean shouldRegister() {
 		return labelAttr != null || fontAttr != null || colorAttr != null;
 	}
@@ -168,7 +174,7 @@ public class InstanceTextField implements AttributeListener, TextFieldListener, 
 			if (field == null) {
 				createField(attrs, text);
 			} else {
-				Font font = attrs.getValue(fontAttr);
+				Font font = resolveLabelFont(attrs.getValue(fontAttr));
 				if (font != null)
 					field.setFont(font);
 				Color color = attrs.getValue(colorAttr);

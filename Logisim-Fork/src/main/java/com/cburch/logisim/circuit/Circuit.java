@@ -4,6 +4,7 @@
 package com.cburch.logisim.circuit;
 
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -146,14 +147,49 @@ public class Circuit {
 	//
 	// Graphics methods
 	//
+	private static final int COMPONENT_CLIP_MARGIN = 12;
+
+	private static boolean isComponentVisible(Component component, Graphics graphics, Rectangle clip) {
+		if (clip == null)
+			return true;
+
+		// Fast path: getBounds() is a plain field read. getBounds(Graphics) also
+		// measures the label text and allocates a new Bounds, which costs more
+		// than the drawing it was meant to save when most parts are on screen.
+		// getBounds(g) always contains getBounds(), so a hit here is a real hit.
+		Bounds plain = component.getBounds();
+		if (plain != null && intersectsWithMargin(clip, plain))
+			return true;
+
+		// Slow path (component looks off screen): its label may still reach in.
+		Bounds bounds = component.getBounds(graphics);
+		if (bounds == null)
+			return true;
+		return intersectsWithMargin(clip, bounds);
+	}
+
+	// Keep a conservative margin for strokes and small decorations drawn
+	// just outside the component's reported bounds.
+	private static boolean intersectsWithMargin(Rectangle clip, Bounds bounds) {
+		return clip.intersects(bounds.getX() - COMPONENT_CLIP_MARGIN,
+				bounds.getY() - COMPONENT_CLIP_MARGIN,
+				Math.max(1, bounds.getWidth() + COMPONENT_CLIP_MARGIN * 2),
+				Math.max(1, bounds.getHeight() + COMPONENT_CLIP_MARGIN * 2));
+	}
+
 	public void draw(ComponentDrawContext context, Collection<Component> hidden) {
 		Graphics g = context.getGraphics();
+		// isComponentVisible applies the safety margin to each component bound.
+		// Keep the original clip here to avoid applying the margin twice.
+		Rectangle clip = g.getClipBounds();
 		Graphics g_copy = g.create();
 		context.setGraphics(g_copy);
 		wires.draw(context, hidden);
 
 		if (hidden == null || hidden.size() == 0) {
 			for (Component c : comps) {
+				if (!isComponentVisible(c, g, clip))
+					continue;
 				Graphics g_new = g.create();
 				context.setGraphics(g_new);
 				g_copy.dispose();
@@ -163,19 +199,26 @@ public class Circuit {
 			}
 		} else {
 			for (Component c : comps) {
-				if (!hidden.contains(c)) {
+				// Hidden components need no bounds calculation.
+				if (hidden.contains(c))
+					continue;
+
+				try {
+					// Keep visibility checks inside the existing error boundary:
+					// custom component bounds may fail just like custom drawing.
+					if (!isComponentVisible(c, g, clip))
+						continue;
+
 					Graphics g_new = g.create();
 					context.setGraphics(g_new);
 					g_copy.dispose();
 					g_copy = g_new;
 
-					try {
-						c.draw(context);
-					} catch (RuntimeException e) {
-						// this is a JAR developer error - display it and move
-						// on
-						e.printStackTrace();
-					}
+					c.draw(context);
+				} catch (RuntimeException e) {
+					// this is a JAR developer error - display it and move
+					// on
+					e.printStackTrace();
 				}
 			}
 		}

@@ -11,8 +11,7 @@
     <version>TTL7402</version>
 
     <properties>
-        <maven.compiler.source>8</maven.compiler.source>
-        <maven.compiler.target>8</maven.compiler.target>
+        <maven.compiler.release>8</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -33,8 +32,16 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>${maven.compiler.release}</release>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <version>2.4</version>
+                <version>3.4.2</version>
 
                 <configuration>
                     <archive>
@@ -46,13 +53,16 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-assembly-plugin</artifactId>
-                <version>3.0.0</version>
+                <version>3.7.1</version>
                 <configuration>
                     <descriptorRefs>
                         <descriptorRef>jar-with-dependencies</descriptorRef>
                     </descriptorRefs>
                     <archive>
                         <manifestFile>src/main/java/resources/META-INF/MANIFEST.MF</manifestFile>
+                        <manifestEntries>
+                            <Multi-Release>true</Multi-Release>
+                        </manifestEntries>
                     </archive>
                 </configuration>
                 <executions>
@@ -79,7 +89,7 @@
                     </execution>
                 </executions>
                 <configuration>
-                    <outfile>${project.build.directory}/${project.artifactId}-ITA.exe</outfile>
+                    <outfile>${project.build.directory}/${project.artifactId}-BadVision.exe</outfile>
                     <jar>${project.build.directory}/${project.build.finalName}-jar-with-dependencies.jar</jar>
                     <dontWrapJar>false</dontWrapJar>
                     <headerType>gui</headerType>
@@ -97,6 +107,12 @@
 
 
     <dependencies>
+        <!-- Modern Swing Look and Feel; compatible with the project's Java 8 target. -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.6.1</version>
+        </dependency>
         <!-- https://mvnrepository.com/artifact/javax.help/javahelp -->
         <dependency>
             <groupId>javax.help</groupId>
@@ -113,7 +129,7 @@
 
         <dependency>
             <groupId>com.connectina.swing</groupId>
-            <version>latest</version>
+            <version>1.0-local</version>
             <artifactId>fontchooser</artifactId>
         </dependency>
 

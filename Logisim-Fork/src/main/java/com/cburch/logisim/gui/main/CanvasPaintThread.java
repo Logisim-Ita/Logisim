@@ -10,6 +10,8 @@ import com.cburch.logisim.prefs.AppPreferences;
 class CanvasPaintThread extends Thread {
 	private static double REPAINT_TIMESPAN; // time to wait to get the selected framerate
 
+	private static final double MIN_IDLE_FACTOR = 1.5; // idle time per ms spent painting
+
 	private Canvas canvas;
 	private Object lock;
 	private boolean repaintRequested;
@@ -78,7 +80,12 @@ class CanvasPaintThread extends Thread {
 				if (!alive)
 					break;
 				repaintRequested = false;
-				nextRepaint = Math.round(now + REPAINT_TIMESPAN);
+				// Adaptive throttle: when painting is slow (big circuit, weak PC), wait
+				// longer than the configured refresh period so the Swing thread and the
+				// simulator thread are not starved. A frame that took P ms is followed
+				// by at least 1.5*P ms without painting (about 40% duty cycle at most).
+				double painted = canvas.getLastPaintNanos() / 1e6;
+				nextRepaint = Math.round(now + Math.max(REPAINT_TIMESPAN, MIN_IDLE_FACTOR * painted));
 			}
 			canvas.repaint();
 		}

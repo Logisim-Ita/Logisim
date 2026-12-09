@@ -147,10 +147,25 @@ public class GraphicsUtil {
 		return ret;
 	}
 
+	// BasicStroke is immutable, so one instance per width can be shared. Before,
+	// every call allocated a new stroke (several per gate, per wire highlight and
+	// per port on every repaint), which also made Java2D rebuild its stroker state.
+	private static final BasicStroke[] SMALL_STROKES = new BasicStroke[16];
+	static {
+		for (int i = 0; i < SMALL_STROKES.length; i++) {
+			SMALL_STROKES[i] = new BasicStroke(i, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+		}
+	}
+
 	static public void switchToWidth(Graphics g, float width) {
 		if (g instanceof Graphics2D) {
 			Graphics2D g2 = (Graphics2D) g;
-			g2.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			int iw = (int) width;
+			if (iw == width && iw >= 0 && iw < SMALL_STROKES.length) {
+				g2.setStroke(SMALL_STROKES[iw]);
+			} else {
+				g2.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			}
 		}
 	}
 

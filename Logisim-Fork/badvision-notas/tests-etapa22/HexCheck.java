@@ -1,0 +1,6 @@
+import com.cburch.hex.*; import com.cburch.logisim.gui.hex.HexFile; import java.io.*;
+public class HexCheck { public static void main(String[] a) throws Exception {
+  File e=File.createTempFile("vazio",".hex"); File ok=File.createTempFile("certo",".hex"); File bad=File.createTempFile("ruim",".hex");
+  try(FileWriter w=new FileWriter(ok)){w.write("v2.0 raw\r\n1 2 3\r\n");} try(FileWriter w=new FileWriter(bad)){w.write("lixo\n");}
+  for(File f:new File[]{e,bad,ok}){ try{ HexModel m=new HexModel(){ int[] d=new int[8]; public void addHexModelListener(HexModelListener l){} public void removeHexModelListener(HexModelListener l){} public long getFirstOffset(){return 0;} public long getLastOffset(){return 7;} public int getValueWidth(){return 8;} public int get(long o){return d[(int)o];} public void set(long o,int v){d[(int)o]=v;} public void set(long s,int[] v){for(int i=0;i<v.length;i++)d[(int)s+i]=v[i];} public void fill(long s,long l,int v){for(long i=0;i<l;i++)d[(int)(s+i)]=v;} };
+    HexFile.open(m,f); System.out.println(f.getName().replaceAll("[0-9]+\\.hex","")+": abriu OK"); }catch(IOException ex){ System.out.println(f.getName().replaceAll("[0-9]+\\.hex","")+": IOException (mensagem tratada)"); }catch(Throwable t){ System.out.println(f.getName().replaceAll("[0-9]+\\.hex","")+": ERRO NAO TRATADO "+t); } } } }

@@ -27,6 +27,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.event.CellEditorListener;
@@ -40,6 +41,7 @@ import com.cburch.logisim.util.JDialogOk;
 import com.cburch.logisim.util.JInputComponent;
 import com.cburch.logisim.util.LocaleListener;
 import com.cburch.logisim.util.LocaleManager;
+import com.cburch.logisim.prefs.BadVisionTheme;
 
 public class AttrTable extends JPanel implements LocaleListener {
 	private class CellEditor implements TableCellEditor, FocusListener, ActionListener {
@@ -442,20 +444,71 @@ public class AttrTable extends JPanel implements LocaleListener {
 		int titleSize = Math.round(baseFont.getSize() * 1.2f);
 		Font titleFont = baseFont.deriveFont((float) titleSize).deriveFont(Font.BOLD);
 		title.setFont(titleFont);
-		Color bgColor = new Color(240, 240, 240);
-		setBackground(bgColor);
-		table.setBackground(bgColor);
-		Object renderer = table.getDefaultRenderer(String.class);
-		if (renderer instanceof JComponent) {
-			((JComponent) renderer).setBackground(Color.WHITE);
+
+		// AttrTable predates the Look and Feel system used by FlatLaf and
+		// hard-coded a light-gray panel plus a white cell renderer. Keep the
+		// original appearance for other themes, but use explicit colors for
+		// every surface when BadVision is active.
+		if (BadVisionTheme.isActive()) {
+			setOpaque(true);
+			setBackground(BadVisionTheme.PANEL);
+			setForeground(BadVisionTheme.TEXT);
+			title.setOpaque(true);
+			title.setBackground(BadVisionTheme.PANEL_ALT);
+			title.setForeground(BadVisionTheme.LAVENDER);
+			table.setOpaque(true);
+			table.setBackground(BadVisionTheme.PANEL);
+			table.setForeground(BadVisionTheme.TEXT);
+			table.setGridColor(BadVisionTheme.BORDER);
+			table.setSelectionBackground(BadVisionTheme.PURPLE_DARK);
+			table.setSelectionForeground(BadVisionTheme.TEXT);
+			table.setFillsViewportHeight(true);
+			table.setDefaultRenderer(String.class, new BadVisionCellRenderer());
+		} else {
+			Color bgColor = new Color(240, 240, 240);
+			setBackground(bgColor);
+			table.setBackground(bgColor);
+			Object renderer = table.getDefaultRenderer(String.class);
+			if (renderer instanceof JComponent) {
+				((JComponent) renderer).setBackground(Color.WHITE);
+			}
 		}
 
 		JScrollPane tableScroll = new JScrollPane(table);
+		if (BadVisionTheme.isActive()) {
+			tableScroll.setBorder(BorderFactory.createLineBorder(BadVisionTheme.BORDER));
+			tableScroll.getViewport().setBackground(BadVisionTheme.PANEL);
+			tableScroll.setBackground(BadVisionTheme.PANEL);
+		}
 
 		this.add(title, BorderLayout.PAGE_START);
 		this.add(tableScroll, BorderLayout.CENTER);
 		LocaleManager.addLocaleListener(this);
 		localeChanged();
+	}
+
+	private static class BadVisionCellRenderer extends DefaultTableCellRenderer {
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public Component getTableCellRendererComponent(JTable table, Object value,
+				boolean isSelected, boolean hasFocus, int row, int column) {
+			Component component = super.getTableCellRendererComponent(
+					table, value, isSelected, hasFocus, row, column);
+			if (!isSelected) {
+				component.setBackground((row & 1) == 0
+						? BadVisionTheme.PANEL : BadVisionTheme.TABLE_ROW_ALT);
+				component.setForeground(column == 0
+						? BadVisionTheme.LAVENDER : BadVisionTheme.TEXT);
+			} else {
+				component.setBackground(BadVisionTheme.PURPLE_DARK);
+				component.setForeground(BadVisionTheme.TEXT);
+			}
+			if (component instanceof JComponent) {
+				((JComponent) component).setOpaque(true);
+			}
+			return component;
+		}
 	}
 
 	public AttrTableModel getAttrTableModel() {

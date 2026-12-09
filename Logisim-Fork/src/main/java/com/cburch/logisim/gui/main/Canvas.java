@@ -63,6 +63,7 @@ import com.cburch.logisim.gui.generic.CanvasPaneContents;
 import com.cburch.logisim.gui.generic.GridPainter;
 import com.cburch.logisim.gui.start.Startup;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
@@ -774,6 +775,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 	private CanvasPainter painter;
 
 	private boolean paintDirty = false; // only for within paintComponent
+	private volatile long lastPaintNanos = 0;
 
 	private boolean inPaint = false; // only for within paintComponent
 
@@ -789,7 +791,8 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 		this.canvasPane = null;
 		this.tickCounter = new TickCounter();
 
-		setBackground(Color.WHITE);
+		setBackground(BadVisionTheme.isActive() ? BadVisionTheme.BACKGROUND : Color.WHITE);
+		setOpaque(true);
 		setPreferredSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 		addMouseListener(myListener);
 		addMouseMotionListener(myListener);
@@ -1027,6 +1030,11 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 		return pane == null ? 1.0 : pane.getZoomFactor();
 	}
 
+	/** Duration of the most recent paintComponent call (used to throttle repaints). */
+	long getLastPaintNanos() {
+		return lastPaintNanos;
+	}
+
 	boolean ifPaintDirtyReset() {
 		if (paintDirty) {
 			paintDirty = false;
@@ -1061,6 +1069,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		}
 		inPaint = true;
+		long paintStart = System.nanoTime();
 		try {
 			super.paintComponent(g);
 			do {
@@ -1070,6 +1079,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 				viewport.paintContents(g);
 		} finally {
 			inPaint = false;
+			lastPaintNanos = System.nanoTime() - paintStart;
 			synchronized (repaintLock) {
 				repaintLock.notifyAll();
 			}
