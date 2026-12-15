@@ -14,6 +14,7 @@ import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceFactory;
 import com.cburch.logisim.instance.InstancePainter;
@@ -41,7 +42,7 @@ public class Multiplexer extends InstanceFactory {
 				circLoc = loc.translate(-locDelta, 0);
 			}
 		}
-		g.setColor(Color.LIGHT_GRAY);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.LAVENDER : Color.LIGHT_GRAY);
 		g.fillOval(circLoc.getX() - 3, circLoc.getY() - 3, 6, 6);
 	}
 
@@ -170,11 +171,11 @@ public class Multiplexer extends InstanceFactory {
 			y0 = bds.getY() + 15;
 			halign = GraphicsUtil.H_LEFT;
 		}
-		g.setColor(Color.GRAY);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.LAVENDER : Color.GRAY);
 		GraphicsUtil.drawText(g, "0", x0, y0, halign, GraphicsUtil.V_BASELINE);
 
-		// draw the trapezoid, "MUX" string, the individual ports
-		g.setColor(Color.BLACK);
+		// draw the filled trapezoid, "MUX" string, and individual ports
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.LAVENDER : Color.BLACK);
 		Plexers.drawTrapezoid(g, bds, facing, select.getWidth() == 1 ? 10 : 20);
 		GraphicsUtil.drawCenteredText(g, "MUX", bds.getX() + bds.getWidth() / 2, bds.getY() + bds.getHeight() / 2);
 		painter.drawPorts();

@@ -234,12 +234,7 @@ class ControlledBuffer extends InstanceFactory {
 		if (isInverter) {
 			PainterShaped.paintNot(painter);
 		} else {
-			GraphicsUtil.switchToWidth(g, 2);
-			int d = isInverter ? 10 : 0;
-			int[] xp = new int[] { -d, -19 - d, -19 - d, -d };
-			int[] yp = new int[] { 0, -7, 7, 0 };
-			g.drawPolyline(xp, yp, 4);
-			// if (isInverter) g.drawOval(-9, -4, 9, 9);
+			PainterShaped.paintBufferTriangle(painter, 0);
 		}
 
 		if (rotate != 0.0) {

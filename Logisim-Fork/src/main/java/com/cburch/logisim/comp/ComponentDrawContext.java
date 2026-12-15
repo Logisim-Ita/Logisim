@@ -16,7 +16,9 @@ import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.instance.InstancePainter;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.util.GraphicsUtil;
+import com.cburch.logisim.util.SpriteCache;
 
 public class ComponentDrawContext {
 	private static final byte PIN_OFFS = 3;
@@ -54,11 +56,14 @@ public class ComponentDrawContext {
 
 	public void drawBounds(Component comp, Bounds bds, Color color) {
 		GraphicsUtil.switchToWidth(g, 2);
-		if (color != null && (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE))) {
+		if (BadVisionTheme.isActive() && color != null && color.equals(Color.WHITE)) {
+			g.setColor(BadVisionTheme.GATE_FILL);
+			g.fillRect(bds.getX(), bds.getY(), bds.getWidth(), bds.getHeight());
+		} else if (color != null && (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE))) {
 			g.setColor(color);
 			g.fillRect(bds.getX(), bds.getY(), bds.getWidth(), bds.getHeight());
 		}
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 		g.drawRect(bds.getX(), bds.getY(), bds.getWidth(), bds.getHeight());
 		GraphicsUtil.switchToWidth(g, 1);
 	}
@@ -72,7 +77,7 @@ public class ComponentDrawContext {
 
 	public void drawClock(Component comp, int i, Direction dir) {
 		Color curColor = g.getColor();
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 		GraphicsUtil.switchToWidth(g, 2);
 
 		EndData e = comp.getEnd(i);
@@ -100,14 +105,13 @@ public class ComponentDrawContext {
 	}
 
 	public void drawDongle(int x, int y) {
-		GraphicsUtil.switchToWidth(g, 2);
-		g.drawOval(x - 4, y - 4, 9, 9);
+		SpriteCache.drawBubble(g, x - 4, y - 4, 9, 9);
 	}
 
 	public void drawHandle(int x, int y) {
-		g.setColor(Color.white);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.HANDLE_FILL : Color.white);
 		g.fillRect(x - 3, y - 3, 7, 7);
-		g.setColor(Color.black);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.HANDLE_OUTLINE : Color.black);
 		g.drawRect(x - 3, y - 3, 7, 7);
 	}
 
@@ -144,7 +148,7 @@ public class ComponentDrawContext {
 		if (endType == 1)// input
 			g.fillRect(x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
 		else if (endType == 2)// output
-			g.fillOval(x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
+			SpriteCache.fillOval(g, x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
 		else// input-output
 			g.fillPolygon(new int[] { x, x - PIN_OFFS - 1, x, x + PIN_OFFS + 1 },
 					new int[] { y - PIN_OFFS - 1, y, y + PIN_OFFS + 1, y }, 4);
@@ -170,7 +174,7 @@ public class ComponentDrawContext {
 		if (endType == 1)// input
 			g.fillRect(x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
 		else if (endType == 2)// output
-			g.fillOval(x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
+			SpriteCache.fillOval(g, x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
 		else// input-output
 			g.fillPolygon(new int[] { x, x - PIN_OFFS - 1, x, x + PIN_OFFS + 1 },
 					new int[] { y - PIN_OFFS - 1, y, y + PIN_OFFS + 1, y }, 4);
@@ -203,7 +207,7 @@ public class ComponentDrawContext {
 			if (endType == 1)// input
 				g.fillRect(x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
 			else if (endType == 2)// output
-				g.fillOval(x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
+				SpriteCache.fillOval(g, x - PIN_OFFS, y - PIN_OFFS, PIN_SIZE, PIN_SIZE);
 			else// input-output
 				g.fillPolygon(new int[] { x, x - PIN_OFFS - 1, x, x + PIN_OFFS + 1 },
 						new int[] { y - PIN_OFFS - 1, y, y + PIN_OFFS + 1, y }, 4);
@@ -227,11 +231,14 @@ public class ComponentDrawContext {
 
 	public void drawRoundBounds(Component comp, Bounds bds, Color color) {
 		GraphicsUtil.switchToWidth(g, 2);
-		if (color != null && (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE))) {
+		if (BadVisionTheme.isActive() && color != null && color.equals(Color.WHITE)) {
+			g.setColor(BadVisionTheme.GATE_FILL);
+			g.fillRoundRect(bds.getX(), bds.getY(), bds.getWidth(), bds.getHeight(), 10, 10);
+		} else if (color != null && (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE))) {
 			g.setColor(color);
 			g.fillRoundRect(bds.getX(), bds.getY(), bds.getWidth(), bds.getHeight(), 10, 10);
 		}
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 		g.drawRoundRect(bds.getX(), bds.getY(), bds.getWidth(), bds.getHeight(), 10, 10);
 		GraphicsUtil.switchToWidth(g, 1);
 	}
@@ -243,11 +250,14 @@ public class ComponentDrawContext {
 	public void drawRoundRectangle(ComponentFactory source, int x, int y, int width, int height, String label,
 			Color color) {
 		GraphicsUtil.switchToWidth(g, 2);
-		if (color != null && AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE)) {
+		if (BadVisionTheme.isActive() && color != null && color.equals(Color.WHITE)) {
+			g.setColor(BadVisionTheme.GATE_FILL);
+			g.fillRoundRect(x, y, width, height, 10, 10);
+		} else if (color != null && (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE))) {
 			g.setColor(color);
 			g.fillRoundRect(x, y, width, height, 10, 10);
 		}
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 		g.drawRoundRect(x + 1, y + 1, width - 1, height - 1, 10, 10);
 		if (label != null && !label.equals("")) {
 			FontMetrics fm = base.getFontMetrics(g.getFont());
@@ -262,11 +272,14 @@ public class ComponentDrawContext {
 
 	public void drawRoundRectangle(int x, int y, int width, int height, String label, Color color) {
 		GraphicsUtil.switchToWidth(g, 2);
-		if (color != null && AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE)) {
+		if (BadVisionTheme.isActive() && color != null && color.equals(Color.WHITE)) {
+			g.setColor(BadVisionTheme.GATE_FILL);
+			g.fillRoundRect(x, y, width, height, 10, 10);
+		} else if (color != null && (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || !color.equals(Color.WHITE))) {
 			g.setColor(color);
 			g.fillRoundRect(x, y, width, height, 10, 10);
 		}
-		g.setColor(Color.BLACK);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 		g.drawRoundRect(x, y, width, height, 10, 10);
 		if (label != null && !label.equals("")) {
 			FontMetrics fm = base.getFontMetrics(g.getFont());

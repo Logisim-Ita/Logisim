@@ -26,6 +26,7 @@ import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.generic.GridPainter;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.tools.Tool;
 import com.cburch.logisim.util.GraphicsUtil;
@@ -169,11 +170,12 @@ class CanvasPainter implements PropertyChangeListener {
 		if (canvas.ifPaintDirtyReset() || clip == null) {
 			clip = new Rectangle(0, 0, size.width, size.height);
 		}
-		g.setColor(Color.white);
+		Color canvasBackground = BadVisionTheme.isActive() ? BadVisionTheme.BACKGROUND : Color.white;
+		g.setColor(canvasBackground);
 		g.fillRect(clip.x, clip.y, clip.width, clip.height);
 
 		grid.paintGrid(g);
-		g.setColor(Color.black);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.WIRE_IDLE : Color.black);
 
 		Graphics gScaled = g.create();
 		if (zoomFactor != 1.0 && gScaled instanceof Graphics2D) {

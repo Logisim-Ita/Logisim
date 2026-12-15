@@ -132,7 +132,8 @@ public class HexFile {
 		}
 		try {
 			String header = in.readLine();
-			if (!header.equals(RAW_IMAGE_HEADER)) {
+			// Arquivo vazio: readLine() devolve null (antes causava NullPointerException).
+			if (header == null || !header.trim().equals(RAW_IMAGE_HEADER)) {
 				throw new IOException(Strings.get("hexHeaderFormatError"));
 			}
 			open(dst, in);

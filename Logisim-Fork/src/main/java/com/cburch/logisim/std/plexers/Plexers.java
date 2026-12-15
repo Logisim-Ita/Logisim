@@ -4,6 +4,7 @@
 package com.cburch.logisim.std.plexers;
 
 import java.awt.Graphics;
+import java.awt.Color;
 import java.util.List;
 
 import com.cburch.logisim.data.Attribute;
@@ -13,6 +14,7 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.tools.FactoryDescription;
 import com.cburch.logisim.tools.Library;
 import com.cburch.logisim.tools.Tool;
@@ -117,7 +119,16 @@ public class Plexers extends Library {
 			yp[2] -= facingLean;
 		}
 		GraphicsUtil.switchToWidth(g, 2);
-		g.drawPolygon(xp, yp, 4);
+		if (BadVisionTheme.isActive()) {
+			Color old = g.getColor();
+			g.setColor(BadVisionTheme.PLEXER_FILL);
+			g.fillPolygon(xp, yp, 4);
+			g.setColor(BadVisionTheme.PLEXER_OUTLINE);
+			g.drawPolygon(xp, yp, 4);
+			g.setColor(old);
+		} else {
+			g.drawPolygon(xp, yp, 4);
+		}
 	}
 
 	private List<Tool> tools = null;

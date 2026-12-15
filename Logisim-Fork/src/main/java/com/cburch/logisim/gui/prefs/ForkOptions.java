@@ -83,7 +83,8 @@ class ForkOptions extends OptionsPanel {
 								new LocaleManager("resources/logisim", "data").getter("booleanFalseOption")) });
 
 		lookAndFeel = new PrefOptionList(AppPreferences.LOOK_AND_FEEL, Strings.getter("lookAndFeel"),
-				new PrefOption[] { new PrefOption(AppPreferences.SYSTEM, Strings.getter("systemLookAndFeel")),
+				new PrefOption[] { new PrefOption(AppPreferences.BADVISION, Strings.getter("badvisionLookAndFeel")),
+						new PrefOption(AppPreferences.SYSTEM, Strings.getter("systemLookAndFeel")),
 						new PrefOption(AppPreferences.NIMBUS, Strings.getter("nimbusLookAndFeel")),
 						new PrefOption(AppPreferences.METAL, Strings.getter("metalLookAndFeel")) });
 
@@ -123,6 +124,20 @@ class ForkOptions extends OptionsPanel {
 		gbc.gridx++;
 		gridbag.setConstraints(lookAndFeel.getJComboBox(), gbc);
 		add(lookAndFeel.getJComboBox());
+
+		// custom BadVision theme (colors, presets, import/export)
+		JButton themeButton = new JButton("Personalizar tema BadVision...");
+		themeButton.addActionListener(new java.awt.event.ActionListener() {
+			public void actionPerformed(java.awt.event.ActionEvent e) {
+				ThemeEditorDialog.show(ForkOptions.this);
+			}
+		});
+		gbc.insets = destra;
+		gbc.gridx = 1;
+		gbc.fill = GridBagConstraints.NONE;
+		gridbag.setConstraints(themeButton, gbc);
+		add(themeButton);
+		gbc.fill = GridBagConstraints.HORIZONTAL;
 
 		gbc.gridx = 0;
 		gbc.gridwidth = 2;

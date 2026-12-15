@@ -30,6 +30,7 @@ import com.cburch.logisim.instance.InstanceState;
 import com.cburch.logisim.instance.Port;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.tools.key.BitWidthConfigurator;
 import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.Icons;
@@ -237,7 +238,7 @@ class NotGate extends InstanceFactory {
 
 	@Override
 	public void paintInstance(InstancePainter painter) {
-		painter.getGraphics().setColor(Color.BLACK);
+		painter.getGraphics().setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 		paintBase(painter);
 		painter.drawPorts();
 		painter.drawLabel();
@@ -246,21 +247,21 @@ class NotGate extends InstanceFactory {
 	private void paintRectangularBase(Graphics g, InstancePainter painter) {
 		GraphicsUtil.switchToWidth(g, 2);
 		if (painter.getAttributeValue(ATTR_SIZE) == SIZE_NARROW) {
-			if (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean()) {
-				g.setColor(Color.WHITE);
+			if (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || BadVisionTheme.isActive()) {
+				g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_FILL : Color.WHITE);
 				g.fillRoundRect(-20, -9, 14, 18, 5, 5);
 				g.fillOval(-6, -3, 6, 6);
-				g.setColor(Color.BLACK);
+				g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 			}
 			g.drawRoundRect(-20, -9, 14, 18, 5, 5);
 			GraphicsUtil.drawCenteredText(g, RECT_LABEL, -13, -2);
 			g.drawOval(-6, -3, 6, 6);
 		} else {
-			if (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean()) {
-				g.setColor(Color.WHITE);
+			if (AppPreferences.FILL_COMPONENT_BACKGROUND.getBoolean() || BadVisionTheme.isActive()) {
+				g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_FILL : Color.WHITE);
 				g.fillRoundRect(-30, -9, 20, 18, 10, 10);
 				g.fillOval(-10, -5, 9, 9);
-				g.setColor(Color.BLACK);
+				g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GATE_OUTLINE : Color.BLACK);
 			}
 			g.drawRoundRect(-30, -9, 20, 18, 10, 10);
 			GraphicsUtil.drawCenteredText(g, RECT_LABEL, -20, -2);

@@ -14,6 +14,8 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.Arrays;
 
+import com.cburch.logisim.prefs.BadVisionTheme;
+
 public class GridPainter {
 	private class Listener implements PropertyChangeListener {
 		@Override
@@ -99,7 +101,7 @@ public class GridPainter {
 	}
 
 	private void paintGridOld(Graphics g, int size, double f, Rectangle clip) {
-		g.setColor(Color.GRAY);
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.GRID_DOT : Color.GRAY);
 		if (f == 1.0) {
 			int start_x = ((clip.x + 9) / size) * size;
 			int start_y = ((clip.y + 9) / size) * size;
@@ -115,7 +117,7 @@ public class GridPainter {
 			int y0 = size * (int) Math.ceil(clip.y / f / size);
 			int y1 = y0 + (int) (clip.height / f);
 			if (f <= 0.5)
-				g.setColor(GRID_ZOOMED_OUT_COLOR);
+				g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.BORDER : GRID_ZOOMED_OUT_COLOR);
 			for (double x = x0; x < x1; x += size) {
 				for (double y = y0; y < y1; y += size) {
 					int sx = (int) Math.round(f * x);
@@ -125,7 +127,7 @@ public class GridPainter {
 			}
 			if (f <= 0.5) { // make every 5th pixel darker
 				int size5 = 5 * size;
-				g.setColor(Color.GRAY);
+				g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.PURPLE : Color.GRAY);
 				x0 = size5 * (int) Math.ceil(clip.x / f / size5);
 				y0 = size5 * (int) Math.ceil(clip.y / f / size5);
 				for (double x = x0; x < x1; x += size5) {
@@ -201,13 +203,14 @@ public class GridPainter {
 			ww *= 2;
 		int w = (int) Math.round(ww);
 		int[] pix = new int[w * w];
-		Arrays.fill(pix, 0xFFFFFF);
+		// Transparent tile lets the canvas choose its own background color.
+		Arrays.fill(pix, BadVisionTheme.isActive() ? 0x00000000 : 0xFFFFFFFF);
 
 		if (f == 1.0) {
 			int lineStep = size * w;
 			for (int j = 0; j < pix.length; j += lineStep) {
 				for (int i = 0; i < w; i += size) {
-					pix[i + j] = GRID_DOT_COLOR;
+					pix[i + j] = BadVisionTheme.isActive() ? BadVisionTheme.GRID_DOT.getRGB() : GRID_DOT_COLOR;
 				}
 			}
 		} else {
@@ -219,7 +222,8 @@ public class GridPainter {
 				off1 = off0 + num;
 			}
 
-			int dotColor = f <= 0.5 ? GRID_DOT_ZOOMED_COLOR : GRID_DOT_COLOR;
+			int dotColor = BadVisionTheme.isActive() ? BadVisionTheme.GRID_DOT.getRGB()
+					: (f <= 0.5 ? GRID_DOT_ZOOMED_COLOR : GRID_DOT_COLOR);
 			for (int j = 0; true; j += size) {
 				int y = (int) Math.round(f * j);
 				if (y + off0 >= w)

@@ -7,6 +7,9 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.GeneralPath;
+import java.awt.Shape;
+import java.awt.geom.Arc2D;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.util.HashMap;
 
@@ -14,7 +17,9 @@ import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.instance.InstancePainter;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.util.GraphicsUtil;
+import com.cburch.logisim.util.SpriteCache;
 
 public class PainterShaped {
 	private static final GeneralPath PATH_NARROW;
@@ -142,17 +147,76 @@ public class PainterShaped {
 		return lengths;
 	}
 
-	static void paintAnd(InstancePainter painter, int width, int height) {
+	// The AND body only depends on the gate width, so build each shape once
+	// instead of allocating a GeneralPath + Arc2D for every gate on every repaint.
+	private static final java.util.concurrent.ConcurrentHashMap<Integer, GeneralPath> AND_BODIES =
+			new java.util.concurrent.ConcurrentHashMap<Integer, GeneralPath>();
+
+	private static GeneralPath getAndBody(int width) {
+		Integer key = Integer.valueOf(width);
+		GeneralPath body = AND_BODIES.get(key);
+		if (body == null) {
+			body = new GeneralPath();
+			double left = -width + 1;
+			double half = width / 2.0;
+			body.moveTo(-half, -half);
+			body.lineTo(left, -half);
+			body.lineTo(left, half);
+			body.lineTo(-half, half);
+			body.append(new Arc2D.Double(-width, -half, width, width, -90, 180, Arc2D.OPEN), true);
+			body.closePath();
+			AND_BODIES.put(key, body);
+		}
+		return body;
+	}
+
+	private static final GeneralPath NOT_TRIANGLE_NARROW = makeNotTriangle(-6, -19, 6);
+	private static final GeneralPath NOT_TRIANGLE_WIDE = makeNotTriangle(-10, -29, 7);
+
+	private static GeneralPath makeNotTriangle(int tipX, int baseX, int halfHeight) {
+		GeneralPath triangle = new GeneralPath();
+		triangle.moveTo(tipX, 0);
+		triangle.lineTo(baseX, -halfHeight);
+		triangle.lineTo(baseX, halfHeight);
+		triangle.closePath();
+		return triangle;
+	}
+
+	static void paintAnd(InstancePainter painter, final int width, final int height) {
 		Graphics g = painter.getGraphics();
+		int ext = Math.max(width, height) / 2 + 6;
+		if (SpriteCache.paint(g, 1, width, height, 0, false, 0, 0, -width - 6, -ext, width + 12, 2 * ext,
+				new SpriteCache.Body() {
+					public void paint(Graphics2D ig) { paintAndBody(ig, width, height); }
+				})) {
+			GraphicsUtil.switchToWidth(g, 2); // same final state as the direct drawing
+			return;
+		}
+		paintAndBody(g, width, height);
+	}
+
+	private static void paintAndBody(Graphics g, int width, int height) {
+		Color oldColor = g.getColor();
+		Graphics2D g2 = (Graphics2D) g;
+
+		if (BadVisionTheme.isActive()) {
+			// The shape follows the official Logisim-ITA coordinates exactly:
+			// same left edge, same circular arc center/radius and same width.
+			// Only the central D body is filled; extra input-height is still
+			// represented by the original vertical extension below.
+			g.setColor(BadVisionTheme.GATE_FILL);
+			g2.fill(getAndBody(width));
+		}
+
+		// Official Logisim-ITA outline: do not change these dimensions.
 		GraphicsUtil.switchToWidth(g, 2);
 		int[] xp = new int[] { -width / 2, -width + 1, -width + 1, -width / 2 };
 		int[] yp = new int[] { -width / 2, -width / 2, width / 2, width / 2 };
+		g.setColor(BadVisionTheme.isActive() ? BadVisionTheme.OUTLINE_DEEP : oldColor);
 		GraphicsUtil.drawCenteredArc(g, -width / 2, 0, width / 2, -90, 180);
-
 		g.drawPolyline(xp, yp, 4);
-		if (height > width) {
-			g.drawLine(-width + 1, -height / 2, -width + 1, height / 2);
-		}
+		if (height > width) g.drawLine(-width + 1, -height / 2, -width + 1, height / 2);
+		g.setColor(oldColor);
 	}
 
 	static void paintInputLines(InstancePainter painter, AbstractGate factory) {
@@ -191,7 +255,7 @@ public class PainterShaped {
 						g.setColor(baseColor);
 					}
 					Location dst = src.translate(facing, len);
-					g.drawLine(src.getX(), src.getY(), dst.getX(), dst.getY());
+					SpriteCache.drawLine(g, src.getX(), src.getY(), dst.getX(), dst.getY());
 				}
 				if (((negated >> i) & 1) == 1) {
 					Location cent = src.translate(facing, lengths[i] + 5);
@@ -205,51 +269,66 @@ public class PainterShaped {
 
 	static void paintNot(InstancePainter painter) {
 		Graphics g = painter.getGraphics();
-		GraphicsUtil.switchToWidth(g, 2);
-		if (painter.getAttributeValue(NotGate.ATTR_SIZE) == NotGate.SIZE_NARROW) {
+		final boolean narrow = painter.getAttributeValue(NotGate.ATTR_SIZE) == NotGate.SIZE_NARROW;
+		if (SpriteCache.paint(g, 2, narrow ? 1 : 0, 0, 0, false, 0, 0, -36, -14, 46, 28,
+				new SpriteCache.Body() {
+					public void paint(Graphics2D ig) { paintNotBody(ig, narrow); }
+				})) {
 			GraphicsUtil.switchToWidth(g, 2);
-			int[] xp = new int[4];
-			int[] yp = new int[4];
-			xp[0] = -6;
-			yp[0] = 0;
-			xp[1] = -19;
-			yp[1] = -6;
-			xp[2] = -19;
-			yp[2] = 6;
-			xp[3] = -6;
-			yp[3] = 0;
+			return;
+		}
+		paintNotBody(g, narrow);
+	}
+
+	private static void paintNotBody(Graphics g, boolean narrow) {
+		Color oldColor = g.getColor();
+		Graphics2D g2 = (Graphics2D) g;
+		int tipX = narrow ? -6 : -10;
+		int baseX = narrow ? -19 : -29;
+		int halfHeight = narrow ? 6 : 7;
+		int bubble = narrow ? 6 : 9;
+
+		if (BadVisionTheme.isActive()) {
+			GeneralPath triangle = narrow ? NOT_TRIANGLE_NARROW : NOT_TRIANGLE_WIDE;
+			g.setColor(BadVisionTheme.GATE_FILL_ALT);
+			g2.fill(triangle);
+			g.setColor(BadVisionTheme.OUTLINE_DEEP);
+			GraphicsUtil.switchToWidth(g, 2);
+			g2.draw(triangle);
+			g2.drawOval(tipX, -bubble / 2, bubble, bubble);
+		} else if (narrow) {
+			GraphicsUtil.switchToWidth(g, 2);
+			int[] xp = new int[] { -6, -19, -19, -6 };
+			int[] yp = new int[] { 0, -6, 6, 0 };
 			g.drawPolyline(xp, yp, 4);
 			g.drawOval(-6, -3, 6, 6);
 		} else {
-			int[] xp = new int[4];
-			int[] yp = new int[4];
-			xp[0] = -10;
-			yp[0] = 0;
-			xp[1] = -29;
-			yp[1] = -7;
-			xp[2] = -29;
-			yp[2] = 7;
-			xp[3] = -10;
-			yp[3] = 0;
+			GraphicsUtil.switchToWidth(g, 2);
+			int[] xp = new int[] { -10, -29, -29, -10 };
+			int[] yp = new int[] { 0, -7, 7, 0 };
 			g.drawPolyline(xp, yp, 4);
 			g.drawOval(-9, -4, 9, 9);
 		}
+		g.setColor(oldColor);
 	}
 
-	static void paintOr(InstancePainter painter, int width, int height) {
+	static void paintOr(InstancePainter painter, final int width, final int height) {
 		Graphics g = painter.getGraphics();
+		int ext = Math.max(width, height) / 2 + 6;
+		if (SpriteCache.paint(g, 3, width, height, 0, false, 0, 0, -width - 6, -ext, width + 12, 2 * ext,
+				new SpriteCache.Body() {
+					public void paint(Graphics2D ig) { paintOrBody(ig, width, height); }
+				})) {
+			GraphicsUtil.switchToWidth(g, 2);
+			return;
+		}
+		paintOrBody(g, width, height);
+	}
+
+	private static void paintOrBody(Graphics g, int width, int height) {
+		Color oldColor = g.getColor();
+		Graphics2D g2 = (Graphics2D) g;
 		GraphicsUtil.switchToWidth(g, 2);
-		/*
-		 * The following, used previous to version 2.5.1, didn't use GeneralPath
-		 * g.setColor(Color.LIGHT_GRAY); if (width < 40) {
-		 * GraphicsUtil.drawCenteredArc(g, -30, -21, 36, -90, 53);
-		 * GraphicsUtil.drawCenteredArc(g, -30, 21, 36, 90, -53); } else if (width < 60)
-		 * { GraphicsUtil.drawCenteredArc(g, -50, -37, 62, -90, 53);
-		 * GraphicsUtil.drawCenteredArc(g, -50, 37, 62, 90, -53); } else {
-		 * GraphicsUtil.drawCenteredArc(g, -70, -50, 85, -90, 53);
-		 * GraphicsUtil.drawCenteredArc(g, -70, 50, 85, 90, -53); } paintShield(g,
-		 * -width, 0, width, height);
-		 */
 
 		GeneralPath path;
 		if (width < 40) {
@@ -259,10 +338,23 @@ public class PainterShaped {
 		} else {
 			path = PATH_WIDE;
 		}
-		((Graphics2D) g).draw(path);
+
+		if (BadVisionTheme.isActive()) {
+			g.setColor(BadVisionTheme.GATE_FILL_ALT);
+			g2.fill(path);
+			if (height > width) {
+				GeneralPath extension = new GeneralPath(computeShield(width, height));
+				extension.closePath();
+				g2.fill(extension);
+			}
+			g.setColor(BadVisionTheme.OUTLINE_DEEP);
+		}
+
+		g2.draw(path);
 		if (height > width) {
 			paintShield(g, 0, width, height);
 		}
+		g.setColor(oldColor);
 	}
 
 	private static void paintShield(Graphics g, int xlate, int width, int height) {
@@ -270,23 +362,66 @@ public class PainterShaped {
 		g.translate(xlate, 0);
 		((Graphics2D) g).draw(computeShield(width, height));
 		g.translate(-xlate, 0);
-
-		/*
-		 * The following, used previous to version 2.5.1, didn't use GeneralPath if
-		 * (width < 40) { GraphicsUtil.drawCenteredArc(g, x - 26, y, 30, -30, 60); }
-		 * else if (width < 60) { GraphicsUtil.drawCenteredArc(g, x - 43, y, 50, -30,
-		 * 60); } else { GraphicsUtil.drawCenteredArc(g, x - 60, y, 70, -30, 60); } if
-		 * (height > width) { // we need to draw the shield
-		 * GraphicsUtil.drawCenteredArc(g, x - dx, y - (width + extra) / 2, extra, -30,
-		 * 60); GraphicsUtil.drawCenteredArc(g, x - dx, y + (width + extra) / 2, extra,
-		 * -30, 60); }
-		 */
 	}
 
-	static void paintXor(InstancePainter painter, int width, int height) {
+	static void paintXor(InstancePainter painter, final int width, final int height) {
 		Graphics g = painter.getGraphics();
-		paintOr(painter, width - 10, width - 10);
+		int ext = Math.max(width, height) / 2 + 6;
+		if (SpriteCache.paint(g, 4, width, height, 0, false, 0, 0, -width - 6, -ext, width + 12, 2 * ext,
+				new SpriteCache.Body() {
+					public void paint(Graphics2D ig) { paintXorBody(ig, width, height); }
+				})) {
+			GraphicsUtil.switchToWidth(g, 2);
+			return;
+		}
+		paintXorBody(g, width, height);
+	}
+
+	private static void paintXorBody(Graphics g, int width, int height) {
+		Color oldColor = g.getColor();
+		paintOrBody(g, width - 10, width - 10);
+		if (BadVisionTheme.isActive()) {
+			GeneralPath extension = new GeneralPath(computeShield(width - 10, height));
+			extension.closePath();
+			AffineTransform offset = AffineTransform.getTranslateInstance(-10, 0);
+			Shape shifted = offset.createTransformedShape(extension);
+			g.setColor(BadVisionTheme.GATE_FILL_ALT);
+			((Graphics2D) g).fill(shifted);
+			g.setColor(BadVisionTheme.OUTLINE_DEEP);
+		}
 		paintShield(g, -10, width - 10, height);
+		g.setColor(oldColor);
+	}
+
+	/** Draws a standard right-pointing buffer triangle using the original
+	 * Logisim-ITA coordinates. The theme changes only its fill and outline. */
+	static void paintBufferTriangle(InstancePainter painter, final int offset) {
+		Graphics g = painter.getGraphics();
+		if (SpriteCache.paint(g, 5, offset, 0, 0, false, 0, 0, offset - 26, -13, 34, 26,
+				new SpriteCache.Body() {
+					public void paint(Graphics2D ig) { paintBufferBody(ig, offset); }
+				})) {
+			GraphicsUtil.switchToWidth(g, 2);
+			return;
+		}
+		paintBufferBody(g, offset);
+	}
+
+	private static void paintBufferBody(Graphics g, int offset) {
+		Color oldColor = g.getColor();
+		int[] xp = new int[] { offset, offset - 19, offset - 19, offset };
+		int[] yp = new int[] { 0, -7, 7, 0 };
+		if (BadVisionTheme.isActive()) {
+			g.setColor(BadVisionTheme.GATE_FILL_BUFFER);
+			g.fillPolygon(xp, yp, 3);
+			g.setColor(BadVisionTheme.OUTLINE_DEEP);
+			GraphicsUtil.switchToWidth(g, 2);
+			g.drawPolyline(xp, yp, 4);
+		} else {
+			GraphicsUtil.switchToWidth(g, 2);
+			g.drawPolyline(xp, yp, 4);
+		}
+		g.setColor(oldColor);
 	}
 
 	private PainterShaped() {

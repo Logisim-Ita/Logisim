@@ -19,6 +19,8 @@ import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceFactory;
 import com.cburch.logisim.instance.InstancePainter;
 import com.cburch.logisim.instance.InstanceState;
+import com.cburch.logisim.instance.StdAttr;
+import com.cburch.logisim.prefs.BadVisionTheme;
 import com.cburch.logisim.util.GraphicsUtil;
 
 public class Text extends InstanceFactory {
@@ -138,7 +140,7 @@ public class Text extends InstanceFactory {
 		Graphics g = painter.getGraphics();
 		Font oldFont = g.getFont();
 		Color oldColor = g.getColor();
-		g.setFont(attrs.getFont());
+		g.setFont(BadVisionTheme.resolveDefaultCircuitLabelFont(attrs.getFont(), StdAttr.DEFAULT_LABEL_FONT));
 		g.setColor(painter.getAttributeValue(ATTR_COLOR));
 		GraphicsUtil.drawText(g, text, 0, 0, halign, valign);
 
